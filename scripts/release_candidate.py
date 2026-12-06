@@ -23,6 +23,7 @@ from release_safety import section_keys, job_lines, named_step, executable_step
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "LATTIX-IO/cryptoshift"
 RULESET_ID = 24680955
+GITHUB_ACTIONS_APP_ID = 15368
 REQUIRED = frozenset((
     "Rust checks",
     "Rust 1.85 MSRV",
@@ -67,11 +68,21 @@ def ruleset_errors(ruleset: dict) -> list[str]:
     if not isinstance(excludes, list) or excludes:
         errors.append("required governance ruleset has unknown or nonempty branch exclusions")
     params = controls[0].get("parameters", {})
-    contexts = [x.get("context") for x in params.get("required_status_checks", [])]
+    status_checks = params.get("required_status_checks", [])
+    contexts = [x.get("context") for x in status_checks if isinstance(x, dict)]
+    if len(contexts) != len(status_checks):
+        errors.append("required status checks contain malformed entries")
     if params.get("strict_required_status_checks_policy") is not True:
         errors.append("required checks must be strict")
     if len(contexts) != len(set(contexts)):
         errors.append("duplicate required check contexts")
+    wrong_origin = sorted(
+        x.get("context", "<unknown>")
+        for x in status_checks
+        if isinstance(x, dict) and x.get("integration_id") != GITHUB_ACTIONS_APP_ID
+    )
+    if wrong_origin:
+        errors.append("required checks must originate from GitHub Actions: " + ", ".join(wrong_origin))
     types = {rule.get("type") for rule in ruleset.get("rules", [])}
     mandatory_types = {"deletion", "non_fast_forward", "required_linear_history",
                        "required_signatures", "pull_request"}
@@ -191,6 +202,8 @@ def workflow_errors(workflow: str) -> list[str]:
     attest_conditions = [line.strip() for line in attestation_job if line.startswith("    if:")]
     if conditions != [expected_if] or govern_conditions != [expected_if] or attest_conditions != [expected_if]:
         errors.append("all release jobs require exact owner/main/confirmation conjunction")
+    if "    environment: release-governance" not in governance_job:
+        errors.append("governance must use the approval-protected release-governance environment")
     if "    needs: governance" not in job:
         errors.append("candidate build must depend on successful independent governance qualification")
     if "    needs:" in governance_job:
@@ -206,12 +219,13 @@ def workflow_errors(workflow: str) -> list[str]:
         errors.append("governance must use reviewed pinned GitHub App token action")
     for required_input in (
         "owner: LATTIX-IO", "repositories: cryptoshift",
+        # GitHub only returns ruleset bypass actors to callers with write access.
         "permission-administration: write",
         "vars.CRYPTOSHIFT_RULESET_AUDIT_APP_CLIENT_ID",
         "secrets.CRYPTOSHIFT_RULESET_AUDIT_APP_PRIVATE_KEY",
     ):
         if required_input not in "\n".join(mint):
-            errors.append("ruleset audit token must be scoped to the repository and minimum GitHub API permission")
+            errors.append("ruleset audit token must be repository-scoped with Administration:write to verify bypass actors")
     verify_gate = named_step(governance_job, "Validate protected source governance")
     if "--require-branch-gates" not in "\n".join(verify_gate) or "--governance-only" not in "\n".join(verify_gate):
         errors.append("governance must enforce the exact branch/ruleset/check gate")

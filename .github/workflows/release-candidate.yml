@@ -25,6 +25,7 @@ jobs:
     name: Independently qualify main ruleset and exact commit
     if: ${{ github.repository_owner == 'LATTIX-IO' && github.ref == 'refs/heads/main' && inputs.confirm_candidate }}
     runs-on: ubuntu-latest
+    environment: release-governance
     permissions:
       contents: read
       checks: read

@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from release_candidate import (
     REQUIRED,
+    GITHUB_ACTIONS_APP_ID,
     check_run_errors,
     ruleset_errors,
     sbom,
@@ -45,7 +46,10 @@ def valid_ruleset() -> dict:
                 "type": "required_status_checks",
                 "parameters": {
                     "strict_required_status_checks_policy": True,
-                    "required_status_checks": [{"context": name} for name in sorted(REQUIRED)],
+                    "required_status_checks": [
+                        {"context": name, "integration_id": GITHUB_ACTIONS_APP_ID}
+                        for name in sorted(REQUIRED)
+                    ],
                 },
             },
         ],
@@ -99,6 +103,11 @@ class CandidateGateTests(unittest.TestCase):
         rules = valid_ruleset()
         rules["rules"] = [x for x in rules["rules"] if x["type"] != "required_signatures"]
         self.assertTrue(ruleset_errors(rules))
+
+    def test_required_checks_must_come_from_github_actions(self) -> None:
+        rules = valid_ruleset()
+        rules["rules"][-1]["parameters"]["required_status_checks"][0]["integration_id"] = 42
+        self.assertTrue(any("originate from GitHub Actions" in error for error in ruleset_errors(rules)))
 
     def test_explicit_bypass_actors_rejected(self) -> None:
         rules = valid_ruleset()
@@ -209,6 +218,7 @@ class CandidateGateTests(unittest.TestCase):
             ("    needs: candidate", "    needs: unknown-job"),
             ("    needs: governance", "    needs: unverified-governance"),
             ("permission-administration: write", "permission-administration: read"),
+            ("    environment: release-governance", "    environment: unprotected"),
             ("actions/create-github-app-token@7e473efe3cb98aa54f8d4bac15400b15fad77d94", "actions/create-github-app-token@v2"),
             ("RULESET_AUDIT_TOKEN: ${{ steps.ruleset-token.outputs.token }}", "RULESET_AUDIT_TOKEN: ${{ github.token }}"),
             ("      checks: read", "      checks: read\n      id-token: write"),
