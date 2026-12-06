@@ -217,7 +217,7 @@ class CandidateGateTests(unittest.TestCase):
             ("    steps:", "    continue-on-error: true\n    steps:"),
             ("    needs: candidate", "    needs: unknown-job"),
             ("    needs: governance", "    needs: unverified-governance"),
-            ("permission-administration: read", "permission-administration: write"),
+            ("permission-administration: write", "permission-administration: read"),
             ("    environment: release-governance", "    environment: unprotected"),
             ("actions/create-github-app-token@7e473efe3cb98aa54f8d4bac15400b15fad77d94", "actions/create-github-app-token@v2"),
             ("RULESET_AUDIT_TOKEN: ${{ steps.ruleset-token.outputs.token }}", "RULESET_AUDIT_TOKEN: ${{ github.token }}"),

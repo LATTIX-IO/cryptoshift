@@ -43,7 +43,7 @@ jobs:
           private-key: ${{ secrets.CRYPTOSHIFT_RULESET_AUDIT_APP_PRIVATE_KEY }}
           owner: LATTIX-IO
           repositories: cryptoshift
-          permission-administration: read
+          permission-administration: write
       - name: Validate protected source governance
         env:
           EXPECTED_COMMIT: ${{ inputs.expected_commit }}

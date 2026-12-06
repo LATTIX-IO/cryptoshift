@@ -219,12 +219,13 @@ def workflow_errors(workflow: str) -> list[str]:
         errors.append("governance must use reviewed pinned GitHub App token action")
     for required_input in (
         "owner: LATTIX-IO", "repositories: cryptoshift",
-        "permission-administration: read",
+        # GitHub only returns ruleset bypass actors to callers with write access.
+        "permission-administration: write",
         "vars.CRYPTOSHIFT_RULESET_AUDIT_APP_CLIENT_ID",
         "secrets.CRYPTOSHIFT_RULESET_AUDIT_APP_PRIVATE_KEY",
     ):
         if required_input not in "\n".join(mint):
-            errors.append("ruleset audit token must be scoped to the repository and minimum GitHub API permission")
+            errors.append("ruleset audit token must be repository-scoped with Administration:write to verify bypass actors")
     verify_gate = named_step(governance_job, "Validate protected source governance")
     if "--require-branch-gates" not in "\n".join(verify_gate) or "--governance-only" not in "\n".join(verify_gate):
         errors.append("governance must enforce the exact branch/ruleset/check gate")
