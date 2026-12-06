@@ -25,6 +25,7 @@ jobs:
     name: Independently qualify main ruleset and exact commit
     if: ${{ github.repository_owner == 'LATTIX-IO' && github.ref == 'refs/heads/main' && inputs.confirm_candidate }}
     runs-on: ubuntu-latest
+    environment: release-governance
     permissions:
       contents: read
       checks: read
@@ -42,7 +43,7 @@ jobs:
           private-key: ${{ secrets.CRYPTOSHIFT_RULESET_AUDIT_APP_PRIVATE_KEY }}
           owner: LATTIX-IO
           repositories: cryptoshift
-          permission-administration: write
+          permission-administration: read
       - name: Validate protected source governance
         env:
           EXPECTED_COMMIT: ${{ inputs.expected_commit }}
